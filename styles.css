@@ -103,3 +103,46 @@ input:disabled, select:disabled, textarea:disabled {
 .btn-whatsapp:hover {
   background-color: #1ebe5d;
 }
+/* Cabecera del calendario: festivos y temporada */
+th.es-festivo {
+  background-color: #fee2e2;
+  color: #b91c1c;
+  border-bottom: 3px solid #dc2626;
+}
+
+th.es-temporada-alta {
+  background-color: #fef3c7;
+  color: #92400e;
+}
+
+th.es-temporada-alta.es-festivo {
+  background-color: #fecaca;
+  color: #991b1b;
+}
+
+.badge-temporada {
+  display: block;
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
+  margin-top: 2px;
+  line-height: 1;
+}
+
+.leyenda-temporadas {
+  display: flex;
+  gap: 12px;
+  font-size: 12px;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+}
+
+.leyenda-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.cuadro-festivo { width: 12px; height: 12px; background: #fee2e2; border-bottom: 2px solid #dc2626; display: inline-block; }
+.cuadro-alta { width: 12px; height: 12px; background: #fef3c7; border: 1px solid #f59e0b; display: inline-block; }
+.cuadro-baja { width: 12px; height: 12px; background: #f8fafc; border: 1px solid #cbd5e1; display: inline-block; }

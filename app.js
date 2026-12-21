@@ -69,6 +69,351 @@ async function cargarDatos() {
   reservas = resRes.data || [];
 
   llenarSelectCabanas();
+  // === FESTIVOS DE COLOMBIA (LEY EMILIANI) ===
+function obtenerPascua(anio) {
+  const a = anio % 19;
+  const b = Math.floor(anio / 100);
+  const c = anio % 100;
+  const d = Math.floor(b / 4);
+  const e = b % 4;
+  const f = Math.floor((b + 8) / 25);
+  const g = Math.floor((b - f + 1) / 3);
+  const h = (19 * a + b - d - g + 15) % 30;
+  const i = Math.floor(c / 4);
+  const k = c % 4;
+  const l = (32 + 2 * e + 2 * i - h - k) % 7;
+  const m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const mes = Math.floor((h + l - 7 * m + 114) / 31);
+  const dia = ((h + l - 7 * m + 114) % 31) + 1;
+  return new Date(anio, mes - 1, dia);
+}
+
+function trasladarALunes(fecha) {
+  const f = new Date(fecha);
+  const diaSemana = f.getDay(); // 0=Dom, 1=Lun, ...
+  if (diaSemana === 1) return f;
+  const diasASumar = diaSemana === 0 ? 1 : (8 - diaSemana);
+  f.setDate(f.getDate() + diasASumar);
+  return f;
+}
+
+function sumarDias(fecha, dias) {
+  const f = new Date(fecha);
+  f.setDate(f.getDate() + dias);
+  return f;
+}
+
+function formatearFechaISO(fecha) {
+  const y = fecha.getFullYear();
+  const m = String(fecha.getMonth() + 1).padStart(2, '0');
+  const d = String(fecha.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function obtenerFestivosColombia(anio) {
+  const festivos = {};
+  const agregar = (fecha, nombre) => {
+    festivos[formatearFechaISO(fecha)] = nombre;
+  };
+
+  // Fijos
+  agregar(new Date(anio, 0, 1), 'Año Nuevo');
+  agregar(new Date(anio, 4, 1), 'Día del Trabajo');
+  agregar(new Date(anio, 6, 20), 'Día de la Independencia');
+  agregar(new Date(anio, 7, 7), 'Batalla de Boyacá');
+  agregar(new Date(anio, 11, 8), 'Inmaculada Concepción');
+  agregar(new Date(anio, 11, 25), 'Navidad');
+
+  // Ley Emiliani (se pasan al lunes siguiente)
+  agregar(trasladarALunes(new Date(anio, 0, 6)), 'Día de los Reyes Magos');
+  agregar(trasladarALunes(new Date(anio, 2, 19)), 'Día de San José');
+  agregar(trasladarALunes(new Date(anio, 5, 29)), 'San Pedro y San Pablo');
+  agregar(trasladarALunes(new Date(anio, 7, 15)), 'Asunción de la Virgen');
+  agregar(trasladarALunes(new Date(anio, 9, 12)), 'Día de la Raza');
+  agregar(trasladarALunes(new Date(anio, 10, 1)), 'Todos los Santos');
+  agregar(trasladarALunes(new Date(anio, 10, 11)), 'Independencia de Cartagena');
+
+  // Basados en Semana Santa (Pascua)
+  const pascua = obtenerPascua(anio);
+  agregar(sumarDias(pascua, -3), 'Jueves Santo');
+  agregar(sumarDias(pascua, -2), 'Viernes Santo');
+  agregar(trasladarALunes(sumarDias(pascua, 39)), 'Ascensión del Señor');
+  agregar(trasladarALunes(sumarDias(pascua, 60)), 'Corpus Christi');
+  agregar(trasladarALunes(sumarDias(pascua, 68)), 'Sagrado Corazón');
+
+  return festivos;
+}
+
+// === TEMPORADA ALTA / BAJA ===
+function esTemporadaAlta(fecha, festivosAnio) {
+  const mes = fecha.getMonth() + 1; // 1-12
+  const dia = fecha.getDate();
+  const diaSemana = fecha.getDay(); // 0=Dom, 5=Vie, 6=Sáb
+  const anio = fecha.getFullYear();
+
+  // 1. Diciembre y primera quincena de enero
+  if (mes === 12 || (mes === 1 && dia <= 15)) return true;
+
+  // 2. Vacaciones de mitad de año (15 jun - 20 jul)
+  if ((mes === 6 && dia >= 15) || (mes === 7 && dia <= 20)) return true;
+
+  // 3. Semana Santa (Domingo de Ramos a Domingo de Pascua)
+  const pascua = obtenerPascua(anio);
+  const ramos = sumarDias(pascua, -7);
+  if (fecha >= ramos && fecha <= pascua) return true;
+
+  // 4. Semana de receso escolar en octubre (aprox. del 5 al 13)
+  if (mes === 10 && dia >= 5 && dia <= 13) return true;
+
+  // 5. Puentes festivos (si es lunes festivo, marca vie-sáb-dom-lun)
+  const iso = formatearFechaISO(fecha);
+  if (festivosAnio[iso] && diaSemana === 1) return true;
+  if (diaSemana === 0 && festivosAnio[formatearFechaISO(sumarDias(fecha, 1))]) return true;
+  if (diaSemana === 6 && festivosAnio[formatearFechaISO(sumarDias(fecha, 2))]) return true;
+  if (diaSemana === 5 && festivosAnio[formatearFechaISO(sumarDias(fecha, 3))]) return true;
+
+  return false;
+}// === FESTIVOS DE COLOMBIA (LEY EMILIANI) ===
+function obtenerPascua(anio) {
+  const a = anio % 19;
+  const b = Math.floor(anio / 100);
+  const c = anio % 100;
+  const d = Math.floor(b / 4);
+  const e = b % 4;
+  const f = Math.floor((b + 8) / 25);
+  const g = Math.floor((b - f + 1) / 3);
+  const h = (19 * a + b - d - g + 15) % 30;
+  const i = Math.floor(c / 4);
+  const k = c % 4;
+  const l = (32 + 2 * e + 2 * i - h - k) % 7;
+  const m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const mes = Math.floor((h + l - 7 * m + 114) / 31);
+  const dia = ((h + l - 7 * m + 114) % 31) + 1;
+  return new Date(anio, mes - 1, dia);
+}
+
+function trasladarALunes(fecha) {
+  const f = new Date(fecha);
+  const diaSemana = f.getDay(); // 0=Dom, 1=Lun, ...
+  if (diaSemana === 1) return f;
+  const diasASumar = diaSemana === 0 ? 1 : (8 - diaSemana);
+  f.setDate(f.getDate() + diasASumar);
+  return f;
+}
+
+function sumarDias(fecha, dias) {
+  const f = new Date(fecha);
+  f.setDate(f.getDate() + dias);
+  return f;
+}
+
+function formatearFechaISO(fecha) {
+  const y = fecha.getFullYear();
+  const m = String(fecha.getMonth() + 1).padStart(2, '0');
+  const d = String(fecha.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function obtenerFestivosColombia(anio) {
+  const festivos = {};
+  const agregar = (fecha, nombre) => {
+    festivos[formatearFechaISO(fecha)] = nombre;
+  };
+
+  // Fijos
+  agregar(new Date(anio, 0, 1), 'Año Nuevo');
+  agregar(new Date(anio, 4, 1), 'Día del Trabajo');
+  agregar(new Date(anio, 6, 20), 'Día de la Independencia');
+  agregar(new Date(anio, 7, 7), 'Batalla de Boyacá');
+  agregar(new Date(anio, 11, 8), 'Inmaculada Concepción');
+  agregar(new Date(anio, 11, 25), 'Navidad');
+
+  // Ley Emiliani (se pasan al lunes siguiente)
+  agregar(trasladarALunes(new Date(anio, 0, 6)), 'Día de los Reyes Magos');
+  agregar(trasladarALunes(new Date(anio, 2, 19)), 'Día de San José');
+  agregar(trasladarALunes(new Date(anio, 5, 29)), 'San Pedro y San Pablo');
+  agregar(trasladarALunes(new Date(anio, 7, 15)), 'Asunción de la Virgen');
+  agregar(trasladarALunes(new Date(anio, 9, 12)), 'Día de la Raza');
+  agregar(trasladarALunes(new Date(anio, 10, 1)), 'Todos los Santos');
+  agregar(trasladarALunes(new Date(anio, 10, 11)), 'Independencia de Cartagena');
+
+  // Basados en Semana Santa (Pascua)
+  const pascua = obtenerPascua(anio);
+  agregar(sumarDias(pascua, -3), 'Jueves Santo');
+  agregar(sumarDias(pascua, -2), 'Viernes Santo');
+  agregar(trasladarALunes(sumarDias(pascua, 39)), 'Ascensión del Señor');
+  agregar(trasladarALunes(sumarDias(pascua, 60)), 'Corpus Christi');
+  agregar(trasladarALunes(sumarDias(pascua, 68)), 'Sagrado Corazón');
+
+  return festivos;
+}
+
+// === TEMPORADA ALTA / BAJA ===
+function esTemporadaAlta(fecha, festivosAnio) {
+  const mes = fecha.getMonth() + 1; // 1-12
+  const dia = fecha.getDate();
+  const diaSemana = fecha.getDay(); // 0=Dom, 5=Vie, 6=Sáb
+  const anio = fecha.getFullYear();
+
+  // 1. Diciembre y primera quincena de enero
+  if (mes === 12 || (mes === 1 && dia <= 15)) return true;
+
+  // 2. Vacaciones de mitad de año (15 jun - 20 jul)
+  if ((mes === 6 && dia >= 15) || (mes === 7 && dia <= 20)) return true;
+
+  // 3. Semana Santa (Domingo de Ramos a Domingo de Pascua)
+  const pascua = obtenerPascua(anio);
+  const ramos = sumarDias(pascua, -7);
+  if (fecha >= ramos && fecha <= pascua) return true;
+
+  // 4. Semana de receso escolar en octubre (aprox. del 5 al 13)
+  if (mes === 10 && dia >= 5 && dia <= 13) return true;
+
+  // 5. Puentes festivos (si es lunes festivo, marca vie-sáb-dom-lun)
+  const iso = formatearFechaISO(fecha);
+  if (festivosAnio[iso] && diaSemana === 1) return true;
+  if (diaSemana === 0 && festivosAnio[formatearFechaISO(sumarDias(fecha, 1))]) return true;
+  if (diaSemana === 6 && festivosAnio[formatearFechaISO(sumarDias(fecha, 2))]) return true;
+  if (diaSemana === 5 && festivosAnio[formatearFechaISO(sumarDias(fecha, 3))]) return true;
+
+  return false;
+}
+// === FESTIVOS DE COLOMBIA (LEY EMILIANI) + TEMPORADAS ===
+function obtenerPascua(anio) {
+  const a = anio % 19;
+  const b = Math.floor(anio / 100);
+  const c = anio % 100;
+  const d = Math.floor(b / 4);
+  const e = b % 4;
+  const f = Math.floor((b + 8) / 25);
+  const g = Math.floor((b - f + 1) / 3);
+  const h = (19 * a + b - d - g + 15) % 30;
+  const i = Math.floor(c / 4);
+  const k = c % 4;
+  const l = (32 + 2 * e + 2 * i - h - k) % 7;
+  const m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const mes = Math.floor((h + l - 7 * m + 114) / 31);
+  const dia = ((h + l - 7 * m + 114) % 31) + 1;
+  return new Date(anio, mes - 1, dia);
+}
+
+function trasladarALunes(fecha) {
+  const f = new Date(fecha.getFullYear(), fecha.getMonth(), fecha.getDate());
+  const diaSemana = f.getDay(); // 0=Dom, 1=Lun, ...
+  if (diaSemana === 1) return f;
+  const diasASumar = diaSemana === 0 ? 1 : (8 - diaSemana);
+  f.setDate(f.getDate() + diasASumar);
+  return f;
+}
+
+function sumarDias(fecha, dias) {
+  const f = new Date(fecha.getFullYear(), fecha.getMonth(), fecha.getDate());
+  f.setDate(f.getDate() + dias);
+  return f;
+}
+
+function formatearFechaISO(fecha) {
+  const y = fecha.getFullYear();
+  const m = String(fecha.getMonth() + 1).padStart(2, '0');
+  const d = String(fecha.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function obtenerFestivosColombia(anio) {
+  const festivos = {};
+  const agregar = (fecha, nombre) => {
+    const clave = formatearFechaISO(fecha);
+    festivos[clave] = festivos[clave] ? `${festivos[clave]} / ${nombre}` : nombre;
+  };
+
+  // Fijos
+  agregar(new Date(anio, 0, 1), 'Año Nuevo');
+  agregar(new Date(anio, 4, 1), 'Día del Trabajo');
+  agregar(new Date(anio, 6, 20), 'Día de la Independencia');
+  agregar(new Date(anio, 7, 7), 'Batalla de Boyacá');
+  agregar(new Date(anio, 11, 8), 'Inmaculada Concepción');
+  agregar(new Date(anio, 11, 25), 'Navidad');
+
+  // Ley Emiliani (se pasan al lunes siguiente)
+  agregar(trasladarALunes(new Date(anio, 0, 6)), 'Día de los Reyes Magos');
+  agregar(trasladarALunes(new Date(anio, 2, 19)), 'Día de San José');
+  agregar(trasladarALunes(new Date(anio, 5, 29)), 'San Pedro y San Pablo');
+  agregar(trasladarALunes(new Date(anio, 7, 15)), 'Asunción de la Virgen');
+  agregar(trasladarALunes(new Date(anio, 9, 12)), 'Día de la Raza');
+  agregar(trasladarALunes(new Date(anio, 10, 1)), 'Todos los Santos');
+  agregar(trasladarALunes(new Date(anio, 10, 11)), 'Independencia de Cartagena');
+
+  // Basados en Semana Santa (Pascua)
+  const pascua = obtenerPascua(anio);
+  agregar(sumarDias(pascua, -3), 'Jueves Santo');
+  agregar(sumarDias(pascua, -2), 'Viernes Santo');
+  agregar(trasladarALunes(sumarDias(pascua, 39)), 'Ascensión del Señor');
+  agregar(trasladarALunes(sumarDias(pascua, 60)), 'Corpus Christi');
+  agregar(trasladarALunes(sumarDias(pascua, 68)), 'Sagrado Corazón');
+
+  return festivos;
+}
+
+function esTemporadaAlta(fecha, festivosAnio) {
+  const mes = fecha.getMonth() + 1; // 1-12
+  const dia = fecha.getDate();
+  const diaSemana = fecha.getDay(); // 0=Dom, 5=Vie, 6=Sáb
+  const anio = fecha.getFullYear();
+
+  // 1. Diciembre y primera quincena de enero
+  if (mes === 12 || (mes === 1 && dia <= 15)) return true;
+
+  // 2. Vacaciones de mitad de año (15 jun - 20 jul)
+  if ((mes === 6 && dia >= 15) || (mes === 7 && dia <= 20)) return true;
+
+  // 3. Semana Santa (Domingo de Ramos a Domingo de Pascua)
+  const pascua = obtenerPascua(anio);
+  const ramos = sumarDias(pascua, -7);
+  if (fecha >= ramos && fecha <= pascua) return true;
+
+  // 4. Semana de receso escolar en octubre (aprox. del 5 al 13)
+  if (mes === 10 && dia >= 5 && dia <= 13) return true;
+
+  // 5. Puentes festivos (viernes, sábado, domingo y lunes festivo)
+  const iso = formatearFechaISO(fecha);
+  if (festivosAnio[iso] && diaSemana === 1) return true;
+  if (diaSemana === 0 && festivosAnio[formatearFechaISO(sumarDias(fecha, 1))]) return true;
+  if (diaSemana === 6 && festivosAnio[formatearFechaISO(sumarDias(fecha, 2))]) return true;
+  if (diaSemana === 5 && festivosAnio[formatearFechaISO(sumarDias(fecha, 3))]) return true;
+
+  return false;
+}
+
+function renderCalendarioCabecera(anio, mes, diasEnMes, theadId = 'calendario-head') {
+  const theadEl = document.getElementById(theadId);
+  if (!theadEl) return;
+
+  const festivosAnio = obtenerFestivosColombia(anio);
+  let html = '<tr><th>Cabaña</th>';
+
+  for (let d = 1; d <= diasEnMes; d++) {
+    const fechaObj = new Date(anio, mes, d);
+    const fechaISO = formatearFechaISO(fechaObj);
+    const nombreFestivo = festivosAnio[fechaISO] || '';
+    const temporadaAlta = esTemporadaAlta(fechaObj, festivosAnio);
+
+    const clases = [];
+    if (nombreFestivo) clases.push('es-festivo');
+    if (temporadaAlta) clases.push('es-temporada-alta');
+
+    const tooltip = [
+      fechaISO,
+      nombreFestivo ? `Festivo: ${nombreFestivo}` : '',
+      temporadaAlta ? 'Temporada ALTA' : 'Temporada baja'
+    ].filter(Boolean).join(' · ');
+
+    const badge = nombreFestivo ? 'F' : (temporadaAlta ? 'A' : '');
+    html += `<th class="${clases.join(' ')}" title="${tooltip}">${d}<span class="badge-temporada">${badge}</span></th>`;
+  }
+
+  html += '</tr>';
+  theadEl.innerHTML = html;
+}
   renderCalendario();
   renderBitacora(resBit.data || []);
 }
