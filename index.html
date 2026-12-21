@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CabañaSync — Control Admin</title>
+  <link rel="stylesheet" href="styles.css" />
+  <!-- Cliente oficial de Supabase -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+
+  <!-- PANTALLA DE LOGIN -->
+  <section id="login-view" class="login-wrapper">
+    <div class="login-card">
+      <h1>CabañaSync</h1>
+      <p class="subtitle">Acceso privado para administradores</p>
+      <form id="login-form">
+        <label>Correo electrónico</label>
+        <input type="email" id="login-email" placeholder="admin1@cabanas.local" required />
+        <label>Contraseña</label>
+        <input type="password" id="login-password" placeholder="••••••••" required />
+        <button type="submit" class="btn-primary">Ingresar</button>
+        <p id="login-error" class="error-msg"></p>
+      </form>
+    </div>
+  </section>
+
+  <!-- PANEL PRINCIPAL (SOLO CON SESIÓN INICIADA) -->
+  <section id="app-view" class="hidden">
+    <header class="topbar">
+      <div>
+        <h2>CabañaSync</h2>
+        <span id="user-badge" class="badge"></span>
+      </div>
+      <div class="topbar-actions">
+        <button id="btn-nueva-reserva" class="btn-primary">+ Nueva reserva</button>
+        <button id="btn-logout" class="btn-secondary">Salir</button>
+      </div>
+    </header>
+
+    <main class="container">
+      <!-- Navegación del mes -->
+      <div class="calendar-controls">
+        <button id="btn-prev-mes" class="btn-icon">&larr;</button>
+        <h3 id="mes-actual-titulo">Diciembre 2026</h3>
+        <button id="btn-next-mes" class="btn-icon">&rarr;</button>
+      </div>
+
+      <!-- Leyenda de colores -->
+      <div class="legend">
+        <span><i class="dot libre"></i> Libre</span>
+        <span><i class="dot apartada"></i> Apartada</span>
+        <span><i class="dot confirmada"></i> Confirmada</span>
+        <span><i class="dot mantenimiento"></i> Mantenimiento</span>
+      </div>
+
+      <!-- Calendario / Matriz de las 3 cabañas -->
+      <div class="table-wrap">
+        <table id="calendario-tabla">
+          <thead id="calendario-head"></thead>
+          <tbody id="calendario-body"></tbody>
+        </table>
+      </div>
+
+      <!-- Bitácora en tiempo real -->
+      <section class="bitacora-box">
+        <h4>Últimos movimientos (en tiempo real)</h4>
+        <ul id="bitacora-lista"></ul>
+      </section>
+    </main>
+  </section>
+
+  <!-- MODAL DE RESERVA -->
+  <div id="modal-reserva" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modal-titulo">Nueva reserva</h3>
+        <button id="btn-cerrar-modal" class="btn-icon">&times;</button>
+      </div>
+      <form id="reserva-form">
+        <input type="hidden" id="reserva-id" />
+
+        <label>Cabaña</label>
+        <select id="reserva-cabana" required></select>
+
+        <div class="grid-2">
+          <div>
+            <label>Entrada</label>
+            <input type="date" id="reserva-inicio" required />
+          </div>
+          <div>
+            <label>Salida</label>
+            <input type="date" id="reserva-fin" required />
+          </div>
+        </div>
+
+        <label>Nombre del huésped</label>
+        <input type="text" id="reserva-huesped" placeholder="Ej. Carlos Pérez" required />
+
+        <label>Teléfono</label>
+        <input type="text" id="reserva-telefono" placeholder="Ej. 300 000 0000" />
+
+        <label>Estado</label>
+        <select id="reserva-estado">
+          <option value="apartada">Apartada (por confirmar)</option>
+          <option value="confirmada">Confirmada (pago recibido)</option>
+          <option value="mantenimiento">Mantenimiento / Aseo</option>
+        </select>
+
+        <div class="grid-2">
+          <div>
+            <label>Valor total ($)</label>
+            <input type="number" id="reserva-total" min="0" value="0" />
+          </div>
+          <div>
+            <label>Abono ($)</label>
+            <input type="number" id="reserva-abono" min="0" value="0" />
+          </div>
+        </div>
+
+        <label>Notas</label>
+        <textarea id="reserva-notas" rows="2" placeholder="Observaciones internas..."></textarea>
+
+        <p id="reserva-error" class="error-msg"></p>
+
+        <div class="modal-actions">
+          <button type="button" id="btn-eliminar-reserva" class="btn-danger hidden">Eliminar</button>
+          <button type="submit" class="btn-primary">Guardar reserva</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
