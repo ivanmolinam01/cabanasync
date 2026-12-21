@@ -194,6 +194,7 @@ function abrirModalNueva(cabanaId, fechaInicio) {
   document.getElementById('reserva-fin').value = diaSig.toISOString().split('T')[0];
 
   document.getElementById('btn-eliminar-reserva').classList.add('hidden');
+  document.getElementById('btn-whatsapp-reserva').classList.add('hidden');
   document.getElementById('reserva-error').textContent = '';
   modal.classList.remove('hidden');
 }
@@ -220,7 +221,8 @@ function abrirModalEditar(r) {
   const btnEliminar = document.getElementById('btn-eliminar-reserva');
   btnGuardar.classList.toggle('hidden', !esMia);
   btnEliminar.classList.toggle('hidden', !esMia);
-
+  const btnWhatsapp = document.getElementById('btn-whatsapp-reserva');
+  btnWhatsapp.classList.toggle('hidden', !r.huesped_telefono);
   const total = Number(r.valor_total) || 0;
   const abono = Number(r.abono) || 0;
   const saldo = total - abono;
@@ -299,5 +301,52 @@ document.getElementById('btn-eliminar-reserva').addEventListener('click', async 
     cargarDatos();
   }
 });
+function abrirWhatsAppReserva(datos) {
+  let tel = (datos.huesped_telefono || '').replace(/\D/g, '');
+  if (!tel) {
+    alert('Esta reserva no tiene un número de teléfono válido.');
+    return;
+  }
+  // Agrega indicativo de Colombia (+57) si tiene 10 dígitos
+  if (tel.length === 10) {
+    tel = `57${tel}`;
+  }
 
+  const cabNombre = cabanas.find(c => c.id === Number(datos.cabana_id))?.nombre || 'Cabaña';
+  const total = Number(datos.valor_total) || 0;
+  const abono = Number(datos.abono) || 0;
+  const saldo = total - abono;
+
+  const estadoTexto = {
+    confirmada: 'Confirmada (pago recibido)',
+    pendiente: 'Apartada / Pendiente de pago',
+    bloqueada: 'Bloqueada'
+  }[datos.estado] || datos.estado;
+
+  const mensaje =
+    `Hola ${datos.huesped_nombre}, te compartimos el resumen de tu reserva en *${cabNombre}*:\n\n` +
+    `📅 *Entrada:* ${datos.fecha_inicio}\n` +
+    `📅 *Salida:* ${datos.fecha_fin}\n` +
+    `📌 *Estado:* ${estadoTexto}\n` +
+    `💰 *Valor total:* $${total.toLocaleString('es-CO')}\n` +
+    `💵 *Abono:* $${abono.toLocaleString('es-CO')}\n` +
+    `🧾 *Saldo pendiente:* $${saldo.toLocaleString('es-CO')}\n\n` +
+    `¡Gracias por reservar con nosotros!`;
+
+  const url = `https://wa.me/${tel}?text=${encodeURIComponent(mensaje)}`;
+  window.open(url, '_blank');
+}
+
+document.getElementById('btn-whatsapp-reserva').addEventListener('click', () => {
+  abrirWhatsAppReserva({
+    cabana_id: document.getElementById('reserva-cabana').value,
+    fecha_inicio: document.getElementById('reserva-inicio').value,
+    fecha_fin: document.getElementById('reserva-fin').value,
+    huesped_nombre: document.getElementById('reserva-huesped').value.trim(),
+    huesped_telefono: document.getElementById('reserva-telefono').value.trim(),
+    estado: document.getElementById('reserva-estado').value,
+    valor_total: document.getElementById('reserva-total').value,
+    abono: document.getElementById('reserva-abono').value
+  });
+});
 init();

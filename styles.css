@@ -88,3 +88,18 @@ input:disabled, select:disabled, textarea:disabled {
   opacity: 1;
   cursor: default;
 }
+.btn-whatsapp {
+  background-color: #25D366;
+  color: #ffffff;
+  border: none;
+  padding: 10px 14px;
+  border-radius: 6px;
+  font-weight: 600;
+  cursor: pointer;
+  margin-top: 8px;
+  width: 100%;
+}
+
+.btn-whatsapp:hover {
+  background-color: #1ebe5d;
+}
