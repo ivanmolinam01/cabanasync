@@ -46,7 +46,44 @@
         <h3 id="mes-actual-titulo">Diciembre 2026</h3>
         <button id="btn-next-mes" class="btn-icon">&rarr;</button>
       </div>
+<!-- KPIs del mes -->
+      <section class="kpi-grid" id="kpi-grid">
+        <div class="kpi-card">
+          <span class="kpi-label">Ocupación del mes</span>
+          <strong class="kpi-value" id="kpi-ocupacion">0%</strong>
+          <small class="kpi-sub" id="kpi-noches">0 noches reservadas</small>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Ingresos proyectados</span>
+          <strong class="kpi-value" id="kpi-total">$0</strong>
+          <small class="kpi-sub" id="kpi-festivos">0 festivos este mes</small>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Total abonado</span>
+          <strong class="kpi-value kpi-ok" id="kpi-abono">$0</strong>
+          <small class="kpi-sub">Recibido a la fecha</small>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Saldo por cobrar</span>
+          <strong class="kpi-value kpi-warn" id="kpi-saldo">$0</strong>
+          <small class="kpi-sub">Pendiente de clientes</small>
+        </div>
+      </section>
 
+      <!-- Filtros y búsqueda rápida -->
+      <section class="toolbar-filtros">
+        <input type="search" id="filtro-huesped" placeholder="Buscar huésped..." />
+        <select id="filtro-cabana">
+          <option value="todas">Todas las cabañas</option>
+        </select>
+        <select id="filtro-estado">
+          <option value="todos">Todos los estados</option>
+          <option value="apartada">Apartada</option>
+          <option value="confirmada">Confirmada</option>
+          <option value="mantenimiento">Mantenimiento</option>
+        </select>
+        <button type="button" id="btn-limpiar-filtros" class="btn-secondary">Limpiar</button>
+      </section>
       <!-- Leyenda de colores -->
       <div class="legend">
         <!-- Leyenda de festivos y temporadas -->
@@ -68,7 +105,24 @@
           <tbody id="calendario-body"></tbody>
         </table>
       </div>
-
+<!-- Panel interactivo de reserva seleccionada -->
+      <section class="detalle-panel" id="detalle-panel">
+        <div class="detalle-vacio" id="detalle-vacio">
+          Pasa el cursor o haz clic en una reserva para ver su resumen rápido aquí.
+        </div>
+        <div class="detalle-contenido hidden" id="detalle-contenido">
+          <div>
+            <span class="detalle-tag" id="detalle-estado"></span>
+            <h4 id="detalle-titulo"></h4>
+            <p class="detalle-meta" id="detalle-meta"></p>
+          </div>
+          <div class="detalle-finanzas" id="detalle-finanzas"></div>
+          <div class="detalle-acciones">
+            <button type="button" id="detalle-btn-editar" class="btn-secondary">Abrir / Editar</button>
+            <button type="button" id="detalle-btn-wa" class="btn-whatsapp">WhatsApp</button>
+          </div>
+        </div>
+      </section>
       <!-- Bitácora en tiempo real -->
       <section class="bitacora-box">
         <h4>Últimos movimientos (en tiempo real)</h4>

@@ -10,6 +10,7 @@ let cabanas = [];
 let reservas = [];
 let fechaVista = new Date();
 fechaVista.setDate(1);
+let reservaSeleccionadaPanel = null;
 
 // Elementos del DOM
 const loginView = document.getElementById('login-view');
@@ -69,6 +70,7 @@ async function cargarDatos() {
   reservas = resRes.data || [];
 
   llenarSelectCabanas();
+  llenarFiltroCabanas();
   renderCalendario();
   renderBitacora(resBit.data || []);
 }
@@ -76,6 +78,15 @@ async function cargarDatos() {
 function llenarSelectCabanas() {
   const select = document.getElementById('reserva-cabana');
   select.innerHTML = cabanas.map(c => `<option value="${c.id}">${c.nombre}</option>`).join('');
+}
+
+function llenarFiltroCabanas() {
+  const select = document.getElementById('filtro-cabana');
+  if (!select) return;
+  const actual = select.value;
+  select.innerHTML = '<option value="todas">Todas las cabañas</option>' +
+    cabanas.map(c => `<option value="${c.id}">${c.nombre}</option>`).join('');
+  if ([...select.options].some(o => o.value === actual)) select.value = actual;
 }
 
 // === TIEMPO REAL ===
@@ -226,6 +237,50 @@ function renderCalendarioCabecera(anio, mes, diasEnMes, theadId = 'calendario-he
   theadEl.innerHTML = html;
 }
 
+// === KPIs ===
+function renderKPIs(anio, mes, diasEnMes) {
+  const inicioMes = `${anio}-${String(mes + 1).padStart(2, '0')}-01`;
+  const finMes = `${anio}-${String(mes + 1).padStart(2, '0')}-${String(diasEnMes).padStart(2, '0')}`;
+
+  const reservasMes = reservas.filter(r => r.fecha_inicio <= finMes && r.fecha_fin > inicioMes);
+  const totalCeldas = Math.max(cabanas.length * diasEnMes, 1);
+
+  let nochesOcupadas = 0;
+  cabanas.forEach(cab => {
+    for (let d = 1; d <= diasEnMes; d++) {
+      const fechaStr = `${anio}-${String(mes + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+      const ocupada = reservas.some(r =>
+        r.cabana_id === cab.id && fechaStr >= r.fecha_inicio && fechaStr < r.fecha_fin && r.estado !== 'mantenimiento'
+      );
+      if (ocupada) nochesOcupadas++;
+    }
+  });
+
+  const ocupacionPct = Math.round((nochesOcupadas / totalCeldas) * 100);
+  const totalMonto = reservasMes.reduce((acc, r) => acc + (Number(r.valor_total) || 0), 0);
+  const totalAbono = reservasMes.reduce((acc, r) => acc + (Number(r.abono) || 0), 0);
+  const saldoPendiente = Math.max(totalMonto - totalAbono, 0);
+
+  const festivosAnio = obtenerFestivosColombia(anio);
+  let festivosMes = 0;
+  for (let d = 1; d <= diasEnMes; d++) {
+    const iso = formatearFechaISO(new Date(anio, mes, d));
+    if (festivosAnio[iso]) festivosMes++;
+  }
+
+  const setText = (id, val) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = val;
+  };
+
+  setText('kpi-ocupacion', `${ocupacionPct}%`);
+  setText('kpi-noches', `${nochesOcupadas} noches reservadas`);
+  setText('kpi-total', `$${totalMonto.toLocaleString('es-CO')}`);
+  setText('kpi-festivos', `${festivosMes} festivo(s) este mes`);
+  setText('kpi-abono', `$${totalAbono.toLocaleString('es-CO')}`);
+  setText('kpi-saldo', `$${saldoPendiente.toLocaleString('es-CO')}`);
+}
+
 // === CALENDARIO ===
 function renderCalendario() {
   const anio = fechaVista.getFullYear();
@@ -235,14 +290,21 @@ function renderCalendario() {
   const titulo = fechaVista.toLocaleDateString('es-CO', { month: 'long', year: 'numeric' });
   document.getElementById('mes-actual-titulo').textContent = titulo;
 
-  // Cabecera con festivos y temporada
+  renderKPIs(anio, mes, diasEnMes);
   renderCalendarioCabecera(anio, mes, diasEnMes);
+
+  const filtroCab = document.getElementById('filtro-cabana')?.value || 'todas';
+  const filtroEst = document.getElementById('filtro-estado')?.value || 'todos';
+  const filtroTexto = (document.getElementById('filtro-huesped')?.value || '').trim().toLowerCase();
+  const hayFiltroActivo = Boolean(filtroTexto) || filtroEst !== 'todos';
+
+  const cabanasVisibles = cabanas.filter(c => filtroCab === 'todas' || String(c.id) === filtroCab);
 
   // Filas por cabaña
   const tbody = document.getElementById('calendario-body');
   tbody.innerHTML = '';
 
-  cabanas.forEach(cab => {
+  cabanasVisibles.forEach(cab => {
     const tr = document.createElement('tr');
     const tdNombre = document.createElement('td');
     tdNombre.className = 'cabana-col';
@@ -260,18 +322,49 @@ function renderCalendario() {
       td.title = reservaDia ? `${reservaDia.huesped_nombre} (${reservaDia.estado})` : `Libre - ${fechaStr}`;
       td.textContent = reservaDia ? reservaDia.estado[0].toUpperCase() : '';
 
-      td.addEventListener('click', () => {
-        if (reservaDia) {
-          abrirModalEditar(reservaDia);
-        } else {
-          abrirModalNueva(cab.id, fechaStr);
-        }
-      });
+      if (hayFiltroActivo) {
+        const coincideEstado = filtroEst === 'todos' || reservaDia?.estado === filtroEst;
+        const coincideTexto = !filtroTexto || (reservaDia?.huesped_nombre || '').toLowerCase().includes(filtroTexto);
+        const esMatch = Boolean(reservaDia) && coincideEstado && coincideTexto;
+        td.classList.toggle('atenuada', !esMatch);
+        td.classList.toggle('resaltada', esMatch);
+      }
+
+      if (reservaDia) {
+        td.addEventListener('mouseenter', () => mostrarDetallePanel(reservaDia));
+        td.addEventListener('click', () => mostrarDetallePanel(reservaDia));
+        td.addEventListener('dblclick', () => abrirModalEditar(reservaDia));
+      } else {
+        td.addEventListener('click', () => abrirModalNueva(cab.id, fechaStr));
+      }
 
       tr.appendChild(td);
     }
     tbody.appendChild(tr);
   });
+}
+
+function mostrarDetallePanel(r) {
+  const panelVacio = document.getElementById('detalle-vacio');
+  const panelCont = document.getElementById('detalle-contenido');
+  if (!panelVacio || !panelCont) return;
+
+  reservaSeleccionadaPanel = r;
+  const cabNombre = cabanas.find(c => c.id === r.cabana_id)?.nombre || 'Cabaña';
+  const total = Number(r.valor_total) || 0;
+  const abono = Number(r.abono) || 0;
+  const saldo = total - abono;
+
+  panelVacio.classList.add('hidden');
+  panelCont.classList.remove('hidden');
+  document.getElementById('detalle-estado').textContent = r.estado;
+  document.getElementById('detalle-titulo').textContent = `${r.huesped_nombre} · ${cabNombre}`;
+  document.getElementById('detalle-meta').textContent =
+    `${r.fecha_inicio} → ${r.fecha_fin} · Admin: ${r.creado_por || 'N/A'}`;
+  document.getElementById('detalle-finanzas').textContent =
+    `Total: $${total.toLocaleString('es-CO')} | Abono: $${abono.toLocaleString('es-CO')} | Saldo: $${saldo.toLocaleString('es-CO')}`;
+
+  document.getElementById('detalle-btn-wa')?.classList.toggle('hidden', !r.huesped_telefono);
 }
 
 function renderBitacora(items) {
@@ -288,7 +381,7 @@ function renderBitacora(items) {
   }).join('');
 }
 
-// === NAVEGACIÓN DE MESES ===
+// === FILTROS Y NAVEGACIÓN DE MESES ===
 document.getElementById('btn-prev-mes').addEventListener('click', () => {
   fechaVista.setMonth(fechaVista.getMonth() - 1);
   renderCalendario();
@@ -297,6 +390,29 @@ document.getElementById('btn-prev-mes').addEventListener('click', () => {
 document.getElementById('btn-next-mes').addEventListener('click', () => {
   fechaVista.setMonth(fechaVista.getMonth() + 1);
   renderCalendario();
+});
+
+['filtro-huesped', 'filtro-cabana', 'filtro-estado'].forEach(id => {
+  document.getElementById(id)?.addEventListener('input', () => renderCalendario());
+  document.getElementById(id)?.addEventListener('change', () => renderCalendario());
+});
+
+document.getElementById('btn-limpiar-filtros')?.addEventListener('click', () => {
+  const huesped = document.getElementById('filtro-huesped');
+  const cabana = document.getElementById('filtro-cabana');
+  const estado = document.getElementById('filtro-estado');
+  if (huesped) huesped.value = '';
+  if (cabana) cabana.value = 'todas';
+  if (estado) estado.value = 'todos';
+  renderCalendario();
+});
+
+document.getElementById('detalle-btn-editar')?.addEventListener('click', () => {
+  if (reservaSeleccionadaPanel) abrirModalEditar(reservaSeleccionadaPanel);
+});
+
+document.getElementById('detalle-btn-wa')?.addEventListener('click', () => {
+  if (reservaSeleccionadaPanel) abrirWhatsAppReserva(reservaSeleccionadaPanel);
 });
 
 // === MODAL RESERVAS ===
