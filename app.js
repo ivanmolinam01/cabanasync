@@ -429,7 +429,9 @@ function abrirModalNueva(cabanaId, fechaInicio) {
   reservaForm.querySelectorAll('input, select, textarea').forEach(el => {
     el.disabled = false;
   });
-  reservaForm.querySelector('button[type="submit"]').classList.remove('hidden');
+  const btnGuardar = reservaForm.querySelector('button[type="submit"]');
+  btnGuardar.classList.remove('hidden');
+  btnGuardar.disabled = false;
 
   reservaForm.reset();
   document.getElementById('reserva-id').value = '';
@@ -447,7 +449,7 @@ function abrirModalNueva(cabanaId, fechaInicio) {
   actualizarResumenModal();
   modal.classList.remove('hidden');
 }
-actualizarResumenModal();
+
 function abrirModalEditar(r) {
   document.getElementById('reserva-id').value = r.id;
   document.getElementById('reserva-cabana').value = r.cabana_id;
@@ -487,28 +489,48 @@ function abrirModalEditar(r) {
     ? ''
     : `Solo ${r.creado_por || 'su creador'} puede modificarla. (${resumen})`;
 
+  actualizarResumenModal();
   modal.classList.remove('hidden');
 }
-// === CÁLCULO DE NOCHES, SALDO Y VALIDACIONES DEL MODAL ===
+
+// === CÁLCULO DE NOCHES, TRASLAPES, SALDO Y VALIDACIONES DEL MODAL ===
 function calcularNoches(fechaInicio, fechaFin) {
   if (!fechaInicio || !fechaFin) return 0;
   const inicio = new Date(`${fechaInicio}T00:00:00`);
   const fin = new Date(`${fechaFin}T00:00:00`);
-  const diffMs = fin - inicio;
-  return Math.round(diffMs / (1000 * 60 * 60 * 24));
+  return Math.round((fin - inicio) / (1000 * 60 * 60 * 24));
+}
+
+function buscarTraslapeReserva(cabanaId, fechaInicio, fechaFin, excluirId = null) {
+  if (!cabanaId || !fechaInicio || !fechaFin) return null;
+  const idCab = Number(cabanaId);
+  const idExcluir = excluirId ? String(excluirId) : null;
+
+  return reservas.find(r => {
+    if (Number(r.cabana_id) !== idCab) return false;
+    if (idExcluir && String(r.id) === idExcluir) return false;
+    return fechaInicio < r.fecha_fin && fechaFin > r.fecha_inicio;
+  }) || null;
 }
 
 function actualizarResumenModal() {
+  const id = document.getElementById('reserva-id').value;
+  const cabanaId = document.getElementById('reserva-cabana').value;
   const inicio = document.getElementById('reserva-inicio').value;
   const fin = document.getElementById('reserva-fin').value;
   const total = Number(document.getElementById('reserva-total').value) || 0;
   const abono = Number(document.getElementById('reserva-abono').value) || 0;
 
   const nochesEl = document.getElementById('reserva-noches-info');
+  const dispEl = document.getElementById('reserva-disponibilidad-info');
   const saldoEl = document.getElementById('reserva-saldo-info');
+  const btnGuardar = reservaForm.querySelector('button[type="submit"]');
+
+  const noches = calcularNoches(inicio, fin);
+  const hayFechaValida = Boolean(inicio && fin && noches > 0);
+  const choque = hayFechaValida ? buscarTraslapeReserva(cabanaId, inicio, fin, id) : null;
 
   if (nochesEl) {
-    const noches = calcularNoches(inicio, fin);
     if (!inicio || !fin) {
       nochesEl.textContent = 'Selecciona fechas de entrada y salida.';
       nochesEl.className = 'modal-info-chip';
@@ -521,8 +543,24 @@ function actualizarResumenModal() {
     }
   }
 
+  if (dispEl) {
+    if (!hayFechaValida) {
+      dispEl.textContent = 'Esperando rango de fechas válido...';
+      dispEl.className = 'modal-info-chip';
+    } else if (choque) {
+      dispEl.textContent = `⛔ Ocupada del ${choque.fecha_inicio} al ${choque.fecha_fin} (${choque.huesped_nombre} · ${choque.estado})`;
+      dispEl.className = 'modal-info-chip is-error';
+    } else {
+      dispEl.textContent = '✅ Fechas disponibles para esta cabaña.';
+      dispEl.className = 'modal-info-chip is-ok';
+    }
+  }
+
   if (saldoEl) {
-    if (abono > total) {
+    if (total < 0 || abono < 0) {
+      saldoEl.textContent = '⚠️ Los valores no pueden ser negativos.';
+      saldoEl.className = 'modal-info-chip is-error';
+    } else if (abono > total) {
       saldoEl.textContent = '⚠️ El abono no puede ser mayor al valor total.';
       saldoEl.className = 'modal-info-chip is-error';
     } else {
@@ -531,27 +569,19 @@ function actualizarResumenModal() {
       saldoEl.className = 'modal-info-chip is-ok';
     }
   }
+
+  if (btnGuardar && !btnGuardar.classList.contains('hidden')) {
+    btnGuardar.disabled = !hayFechaValida || Boolean(choque) || abono > total || total < 0 || abono < 0;
+  }
 }
 
-['reserva-inicio', 'reserva-fin', 'reserva-total', 'reserva-abono'].forEach(id => {
+['reserva-cabana', 'reserva-inicio', 'reserva-fin', 'reserva-total', 'reserva-abono'].forEach(id => {
   document.getElementById(id)?.addEventListener('input', actualizarResumenModal);
   document.getElementById(id)?.addEventListener('change', actualizarResumenModal);
 });
+
 reservaForm.addEventListener('submit', async (e) => {
   e.preventDefault();
-  const noches = calcularNoches(payloadBase.fecha_inicio, payloadBase.fecha_fin);
-if (noches <= 0) {
-  errEl.textContent = 'La fecha de salida debe ser posterior a la fecha de entrada.';
-  return;
-}
-if (payloadBase.valor_total < 0 || payloadBase.abono < 0) {
-  errEl.textContent = 'El valor total y el abono no pueden ser negativos.';
-  return;
-}
-if (payloadBase.abono > payloadBase.valor_total) {
-  errEl.textContent = 'El abono no puede ser mayor al valor total de la reserva.';
-  return;
-}
   const errEl = document.getElementById('reserva-error');
   errEl.textContent = '';
 
@@ -568,6 +598,32 @@ if (payloadBase.abono > payloadBase.valor_total) {
     notas: document.getElementById('reserva-notas').value.trim(),
     creado_por: usuarioActual.email
   };
+
+  const noches = calcularNoches(payloadBase.fecha_inicio, payloadBase.fecha_fin);
+  if (noches <= 0) {
+    errEl.textContent = 'La fecha de salida debe ser posterior a la fecha de entrada.';
+    return;
+  }
+
+  const choque = buscarTraslapeReserva(
+    payloadBase.cabana_id,
+    payloadBase.fecha_inicio,
+    payloadBase.fecha_fin,
+    id
+  );
+  if (choque) {
+    errEl.textContent = `Conflicto: ya existe una reserva de ${choque.huesped_nombre} (${choque.fecha_inicio} a ${choque.fecha_fin}).`;
+    return;
+  }
+
+  if (payloadBase.valor_total < 0 || payloadBase.abono < 0) {
+    errEl.textContent = 'El valor total y el abono no pueden ser negativos.';
+    return;
+  }
+  if (payloadBase.abono > payloadBase.valor_total) {
+    errEl.textContent = 'El abono no puede ser mayor al valor total de la reserva.';
+    return;
+  }
 
   let error;
   if (id) {
