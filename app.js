@@ -121,7 +121,7 @@ function obtenerPascua(anio) {
 
 function trasladarALunes(fecha) {
   const f = new Date(fecha.getFullYear(), fecha.getMonth(), fecha.getDate());
-  const diaSemana = f.getDay(); // 0=Dom, 1=Lun, ...
+  const diaSemana = f.getDay();
   if (diaSemana === 1) return f;
   const diasASumar = diaSemana === 0 ? 1 : (8 - diaSemana);
   f.setDate(f.getDate() + diasASumar);
@@ -156,7 +156,7 @@ function obtenerFestivosColombia(anio) {
   agregar(new Date(anio, 11, 8), 'Inmaculada Concepción');
   agregar(new Date(anio, 11, 25), 'Navidad');
 
-  // Ley Emiliani (se pasan al lunes siguiente)
+  // Ley Emiliani
   agregar(trasladarALunes(new Date(anio, 0, 6)), 'Día de los Reyes Magos');
   agregar(trasladarALunes(new Date(anio, 2, 19)), 'Día de San José');
   agregar(trasladarALunes(new Date(anio, 5, 29)), 'San Pedro y San Pablo');
@@ -177,26 +177,20 @@ function obtenerFestivosColombia(anio) {
 }
 
 function esTemporadaAlta(fecha, festivosAnio) {
-  const mes = fecha.getMonth() + 1; // 1-12
+  const mes = fecha.getMonth() + 1;
   const dia = fecha.getDate();
-  const diaSemana = fecha.getDay(); // 0=Dom, 5=Vie, 6=Sáb
+  const diaSemana = fecha.getDay();
   const anio = fecha.getFullYear();
 
-  // 1. Diciembre y primera quincena de enero
   if (mes === 12 || (mes === 1 && dia <= 15)) return true;
-
-  // 2. Vacaciones de mitad de año (15 jun - 20 jul)
   if ((mes === 6 && dia >= 15) || (mes === 7 && dia <= 20)) return true;
 
-  // 3. Semana Santa (Domingo de Ramos a Domingo de Pascua)
   const pascua = obtenerPascua(anio);
   const ramos = sumarDias(pascua, -7);
   if (fecha >= ramos && fecha <= pascua) return true;
 
-  // 4. Semana de receso escolar en octubre (aprox. del 5 al 13)
   if (mes === 10 && dia >= 5 && dia <= 13) return true;
 
-  // 5. Puentes festivos (viernes, sábado, domingo y lunes festivo)
   const iso = formatearFechaISO(fecha);
   if (festivosAnio[iso] && diaSemana === 1) return true;
   if (diaSemana === 0 && festivosAnio[formatearFechaISO(sumarDias(fecha, 1))]) return true;
@@ -300,7 +294,6 @@ function renderCalendario() {
 
   const cabanasVisibles = cabanas.filter(c => filtroCab === 'todas' || String(c.id) === filtroCab);
 
-  // Filas por cabaña
   const tbody = document.getElementById('calendario-body');
   tbody.innerHTML = '';
 
@@ -586,6 +579,7 @@ reservaForm.addEventListener('submit', async (e) => {
   errEl.textContent = '';
 
   const id = document.getElementById('reserva-id').value;
+
   const payloadBase = {
     cabana_id: Number(document.getElementById('reserva-cabana').value),
     fecha_inicio: document.getElementById('reserva-inicio').value,
