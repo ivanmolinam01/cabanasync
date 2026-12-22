@@ -537,3 +537,24 @@ form textarea {
     grid-template-columns: 1fr;
   }
 }
+.modal-info-chip {
+  margin: 6px 0 0;
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-size: 0.8rem;
+  background: rgba(30, 41, 59, 0.75);
+  color: #cbd5e1;
+  border: 1px solid var(--border);
+}
+
+.modal-info-chip.is-error {
+  background: rgba(239, 68, 68, 0.16);
+  color: #fecaca;
+  border-color: rgba(239, 68, 68, 0.45);
+}
+
+.modal-info-chip.is-ok {
+  background: rgba(16, 185, 129, 0.14);
+  color: #a7f3d0;
+  border-color: rgba(16, 185, 129, 0.35);
+}

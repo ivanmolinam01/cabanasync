@@ -444,9 +444,10 @@ function abrirModalNueva(cabanaId, fechaInicio) {
   document.getElementById('btn-eliminar-reserva').classList.add('hidden');
   document.getElementById('btn-whatsapp-reserva').classList.add('hidden');
   document.getElementById('reserva-error').textContent = '';
+  actualizarResumenModal();
   modal.classList.remove('hidden');
 }
-
+actualizarResumenModal();
 function abrirModalEditar(r) {
   document.getElementById('reserva-id').value = r.id;
   document.getElementById('reserva-cabana').value = r.cabana_id;
@@ -488,9 +489,69 @@ function abrirModalEditar(r) {
 
   modal.classList.remove('hidden');
 }
+// === CÁLCULO DE NOCHES, SALDO Y VALIDACIONES DEL MODAL ===
+function calcularNoches(fechaInicio, fechaFin) {
+  if (!fechaInicio || !fechaFin) return 0;
+  const inicio = new Date(`${fechaInicio}T00:00:00`);
+  const fin = new Date(`${fechaFin}T00:00:00`);
+  const diffMs = fin - inicio;
+  return Math.round(diffMs / (1000 * 60 * 60 * 24));
+}
 
+function actualizarResumenModal() {
+  const inicio = document.getElementById('reserva-inicio').value;
+  const fin = document.getElementById('reserva-fin').value;
+  const total = Number(document.getElementById('reserva-total').value) || 0;
+  const abono = Number(document.getElementById('reserva-abono').value) || 0;
+
+  const nochesEl = document.getElementById('reserva-noches-info');
+  const saldoEl = document.getElementById('reserva-saldo-info');
+
+  if (nochesEl) {
+    const noches = calcularNoches(inicio, fin);
+    if (!inicio || !fin) {
+      nochesEl.textContent = 'Selecciona fechas de entrada y salida.';
+      nochesEl.className = 'modal-info-chip';
+    } else if (noches <= 0) {
+      nochesEl.textContent = '⚠️ La fecha de salida debe ser posterior a la entrada.';
+      nochesEl.className = 'modal-info-chip is-error';
+    } else {
+      nochesEl.textContent = `🌙 Estadía: ${noches} ${noches === 1 ? 'noche' : 'noches'}`;
+      nochesEl.className = 'modal-info-chip is-ok';
+    }
+  }
+
+  if (saldoEl) {
+    if (abono > total) {
+      saldoEl.textContent = '⚠️ El abono no puede ser mayor al valor total.';
+      saldoEl.className = 'modal-info-chip is-error';
+    } else {
+      const saldo = total - abono;
+      saldoEl.textContent = `🧾 Saldo pendiente: $${saldo.toLocaleString('es-CO')}`;
+      saldoEl.className = 'modal-info-chip is-ok';
+    }
+  }
+}
+
+['reserva-inicio', 'reserva-fin', 'reserva-total', 'reserva-abono'].forEach(id => {
+  document.getElementById(id)?.addEventListener('input', actualizarResumenModal);
+  document.getElementById(id)?.addEventListener('change', actualizarResumenModal);
+});
 reservaForm.addEventListener('submit', async (e) => {
   e.preventDefault();
+  const noches = calcularNoches(payloadBase.fecha_inicio, payloadBase.fecha_fin);
+if (noches <= 0) {
+  errEl.textContent = 'La fecha de salida debe ser posterior a la fecha de entrada.';
+  return;
+}
+if (payloadBase.valor_total < 0 || payloadBase.abono < 0) {
+  errEl.textContent = 'El valor total y el abono no pueden ser negativos.';
+  return;
+}
+if (payloadBase.abono > payloadBase.valor_total) {
+  errEl.textContent = 'El abono no puede ser mayor al valor total de la reserva.';
+  return;
+}
   const errEl = document.getElementById('reserva-error');
   errEl.textContent = '';
 
