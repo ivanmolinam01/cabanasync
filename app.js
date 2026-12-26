@@ -73,6 +73,7 @@ async function cargarDatos() {
   llenarFiltroCabanas();
   renderCalendario();
   renderBitacora(resBit.data || []);
+  renderPanelHoy();
 }
 
 function llenarSelectCabanas() {
@@ -373,6 +374,78 @@ function renderBitacora(items) {
     return `<li><strong>${i.usuario}</strong>: ${i.accion} — ${i.detalle}<span>${fecha}</span></li>`;
   }).join('');
 }
+
+// === OPERACIÓN DEL DÍA (CHECK-IN / CHECK-OUT / ASEO) ===
+function renderPanelHoy() {
+  const inputFecha = document.getElementById('hoy-fecha-selector');
+  if (!inputFecha) return;
+
+  if (!inputFecha.value) {
+    inputFecha.value = formatearFechaISO(new Date());
+  }
+  const fechaRef = inputFecha.value;
+
+  const llegadas = reservas.filter(r => r.fecha_inicio === fechaRef && r.estado !== 'mantenimiento');
+  const salidas = reservas.filter(r => r.fecha_fin === fechaRef && r.estado !== 'mantenimiento');
+  const aseos = reservas.filter(r =>
+    r.estado === 'mantenimiento' && fechaRef >= r.fecha_inicio && fechaRef < r.fecha_fin
+  );
+
+  const setText = (id, val) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = val;
+  };
+
+  setText('hoy-count-in', llegadas.length);
+  setText('hoy-count-out', salidas.length);
+  setText('hoy-count-aseo', aseos.length + salidas.length);
+
+  const renderLista = (ulId, items, mensajeVacio, tipo) => {
+    const ul = document.getElementById(ulId);
+    if (!ul) return;
+    if (!items.length) {
+      ul.innerHTML = `<li class="hoy-vacio">${mensajeVacio}</li>`;
+      return;
+    }
+
+    ul.innerHTML = '';
+    items.forEach(item => {
+      const li = document.createElement('li');
+      li.className = 'hoy-item';
+      const cabNombre = cabanas.find(c => c.id === item.cabana_id)?.nombre || 'Cabaña';
+      const saldo = Math.max((Number(item.valor_total) || 0) - (Number(item.abono) || 0), 0);
+
+      if (tipo === 'in') {
+        li.innerHTML = `<strong>${cabNombre} · ${item.huesped_nombre}</strong><span>Saldo: $${saldo.toLocaleString('es-CO')} · ${item.estado}</span>`;
+      } else if (tipo === 'out') {
+        li.innerHTML = `<strong>${cabNombre} · ${item.huesped_nombre}</strong><span>Entrega llave · Saldo: $${saldo.toLocaleString('es-CO')}</span>`;
+      } else {
+        li.innerHTML = `<strong>${cabNombre}</strong><span>${item.huesped_nombre || 'Bloqueo / Aseo'} (${item.fecha_inicio} → ${item.fecha_fin})</span>`;
+      }
+
+      li.addEventListener('click', () => abrirModalEditar(item));
+      ul.appendChild(li);
+    });
+  };
+
+  renderLista('hoy-lista-in', llegadas, 'Sin llegadas programadas.', 'in');
+  renderLista('hoy-lista-out', salidas, 'Sin salidas programadas.', 'out');
+
+  const listaAseoCombinada = [
+    ...aseos,
+    ...salidas.map(s => ({ ...s, huesped_nombre: `Aseo post check-out (${s.huesped_nombre})` }))
+  ];
+  renderLista('hoy-lista-aseo', listaAseoCombinada, 'No hay aseo ni mantenimiento.', 'aseo');
+}
+
+document.getElementById('hoy-fecha-selector')?.addEventListener('change', () => renderPanelHoy());
+document.getElementById('btn-hoy-reset')?.addEventListener('click', () => {
+  const inputFecha = document.getElementById('hoy-fecha-selector');
+  if (inputFecha) {
+    inputFecha.value = formatearFechaISO(new Date());
+    renderPanelHoy();
+  }
+});
 
 // === FILTROS Y NAVEGACIÓN DE MESES ===
 document.getElementById('btn-prev-mes').addEventListener('click', () => {

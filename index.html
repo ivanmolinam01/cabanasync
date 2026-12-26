@@ -16,9 +16,9 @@
       <h1>CabañaSync</h1>
       <p class="subtitle">Acceso privado para administradores</p>
       <form id="login-form">
-        <label>Correo electrónico</label>
+        <label for="login-email">Correo electrónico</label>
         <input type="email" id="login-email" placeholder="admin1@cabanas.local" required />
-        <label>Contraseña</label>
+        <label for="login-password">Contraseña</label>
         <input type="password" id="login-password" placeholder="••••••••" required />
         <button type="submit" class="btn-primary">Ingresar</button>
         <p id="login-error" class="error-msg"></p>
@@ -34,19 +34,20 @@
         <span id="user-badge" class="badge"></span>
       </div>
       <div class="topbar-actions">
-        <button id="btn-nueva-reserva" class="btn-primary">+ Nueva reserva</button>
-        <button id="btn-logout" class="btn-secondary">Salir</button>
+        <button type="button" id="btn-nueva-reserva" class="btn-primary">+ Nueva reserva</button>
+        <button type="button" id="btn-logout" class="btn-secondary">Salir</button>
       </div>
     </header>
 
     <main class="container">
       <!-- Navegación del mes -->
       <div class="calendar-controls">
-        <button id="btn-prev-mes" class="btn-icon">&larr;</button>
+        <button type="button" id="btn-prev-mes" class="btn-icon">&larr;</button>
         <h3 id="mes-actual-titulo">Diciembre 2026</h3>
-        <button id="btn-next-mes" class="btn-icon">&rarr;</button>
+        <button type="button" id="btn-next-mes" class="btn-icon">&rarr;</button>
       </div>
-<!-- KPIs del mes -->
+
+      <!-- KPIs del mes -->
       <section class="kpi-grid" id="kpi-grid">
         <div class="kpi-card">
           <span class="kpi-label">Ocupación del mes</span>
@@ -70,6 +71,47 @@
         </div>
       </section>
 
+      <!-- Operación del día (Check-in / Check-out / Aseo) -->
+      <section class="panel-hoy card" aria-label="Operación del día">
+        <div class="panel-hoy-header">
+          <div>
+            <h3>Operación del día</h3>
+            <p id="hoy-subtitulo" class="muted">Llegadas, salidas y cabañas en aseo o mantenimiento.</p>
+          </div>
+          <div class="panel-hoy-controles">
+            <label for="hoy-fecha-selector" class="sr-only">Fecha de operación</label>
+            <input type="date" id="hoy-fecha-selector" title="Cambiar fecha de consulta" />
+            <button type="button" id="btn-hoy-reset" class="btn-secondary">Hoy</button>
+          </div>
+        </div>
+
+        <div class="panel-hoy-grid">
+          <div class="hoy-col">
+            <h4>
+              <span>🟢 Check-in (Llegadas)</span>
+              <span id="hoy-count-in" class="hoy-badge">0</span>
+            </h4>
+            <ul id="hoy-lista-in" class="hoy-lista"></ul>
+          </div>
+
+          <div class="hoy-col">
+            <h4>
+              <span>🔴 Check-out (Salidas)</span>
+              <span id="hoy-count-out" class="hoy-badge">0</span>
+            </h4>
+            <ul id="hoy-lista-out" class="hoy-lista"></ul>
+          </div>
+
+          <div class="hoy-col">
+            <h4>
+              <span>🧹 Aseo / Mantenimiento</span>
+              <span id="hoy-count-aseo" class="hoy-badge">0</span>
+            </h4>
+            <ul id="hoy-lista-aseo" class="hoy-lista"></ul>
+          </div>
+        </div>
+      </section>
+
       <!-- Filtros y búsqueda rápida -->
       <section class="toolbar-filtros">
         <input type="search" id="filtro-huesped" placeholder="Buscar huésped..." />
@@ -84,14 +126,14 @@
         </select>
         <button type="button" id="btn-limpiar-filtros" class="btn-secondary">Limpiar</button>
       </section>
+
       <!-- Leyenda de colores -->
       <div class="legend">
-        <!-- Leyenda de festivos y temporadas -->
-      <div class="leyenda-temporadas">
-        <span class="leyenda-item"><span class="cuadro-festivo"></span> Festivo (F)</span>
-        <span class="leyenda-item"><span class="cuadro-alta"></span> Temporada Alta (A)</span>
-        <span class="leyenda-item"><span class="cuadro-baja"></span> Temporada Baja</span>
-      </div>
+        <div class="leyenda-temporadas">
+          <span class="leyenda-item"><span class="cuadro-festivo"></span> Festivo (F)</span>
+          <span class="leyenda-item"><span class="cuadro-alta"></span> Temporada Alta (A)</span>
+          <span class="leyenda-item"><span class="cuadro-baja"></span> Temporada Baja</span>
+        </div>
         <span><i class="dot libre"></i> Libre</span>
         <span><i class="dot apartada"></i> Apartada</span>
         <span><i class="dot confirmada"></i> Confirmada</span>
@@ -105,7 +147,8 @@
           <tbody id="calendario-body"></tbody>
         </table>
       </div>
-<!-- Panel interactivo de reserva seleccionada -->
+
+      <!-- Panel interactivo de reserva seleccionada -->
       <section class="detalle-panel" id="detalle-panel">
         <div class="detalle-vacio" id="detalle-vacio">
           Pasa el cursor o haz clic en una reserva para ver su resumen rápido aquí.
@@ -123,6 +166,7 @@
           </div>
         </div>
       </section>
+
       <!-- Bitácora en tiempo real -->
       <section class="bitacora-box">
         <h4>Últimos movimientos (en tiempo real)</h4>
@@ -136,33 +180,34 @@
     <div class="modal-card">
       <div class="modal-header">
         <h3 id="modal-titulo">Nueva reserva</h3>
-        <button id="btn-cerrar-modal" class="btn-icon">&times;</button>
+        <button type="button" id="btn-cerrar-modal" class="btn-icon">&times;</button>
       </div>
       <form id="reserva-form">
         <input type="hidden" id="reserva-id" />
 
-        <label>Cabaña</label>
+        <label for="reserva-cabana">Cabaña</label>
         <select id="reserva-cabana" required></select>
 
         <div class="grid-2">
           <div>
-            <label>Entrada</label>
+            <label for="reserva-inicio">Entrada</label>
             <input type="date" id="reserva-inicio" required />
           </div>
           <div>
-            <label>Salida</label>
+            <label for="reserva-fin">Salida</label>
             <input type="date" id="reserva-fin" required />
           </div>
         </div>
-<p id="reserva-noches-info" class="modal-info-chip"></p>
-<p id="reserva-disponibilidad-info" class="modal-info-chip"></p>
-        <label>Nombre del huésped</label>
+        <p id="reserva-noches-info" class="modal-info-chip"></p>
+        <p id="reserva-disponibilidad-info" class="modal-info-chip"></p>
+
+        <label for="reserva-huesped">Nombre del huésped</label>
         <input type="text" id="reserva-huesped" placeholder="Ej. Carlos Pérez" required />
 
-        <label>Teléfono</label>
+        <label for="reserva-telefono">Teléfono</label>
         <input type="text" id="reserva-telefono" placeholder="Ej. 300 000 0000" />
 
-        <label>Estado</label>
+        <label for="reserva-estado">Estado</label>
         <select id="reserva-estado">
           <option value="apartada">Apartada (por confirmar)</option>
           <option value="confirmada">Confirmada (pago recibido)</option>
@@ -171,16 +216,17 @@
 
         <div class="grid-2">
           <div>
-            <label>Valor total ($)</label>
+            <label for="reserva-total">Valor total ($)</label>
             <input type="number" id="reserva-total" min="0" value="0" />
           </div>
           <div>
-            <label>Abono ($)</label>
+            <label for="reserva-abono">Abono ($)</label>
             <input type="number" id="reserva-abono" min="0" value="0" />
           </div>
         </div>
-<p id="reserva-saldo-info" class="modal-info-chip"></p>
-        <label>Notas</label>
+        <p id="reserva-saldo-info" class="modal-info-chip"></p>
+
+        <label for="reserva-notas">Notas</label>
         <textarea id="reserva-notas" rows="2" placeholder="Observaciones internas..."></textarea>
 
         <p id="reserva-error" class="error-msg"></p>
@@ -189,8 +235,8 @@
           <button type="button" id="btn-eliminar-reserva" class="btn-danger hidden">Eliminar</button>
           <button type="submit" class="btn-primary">Guardar reserva</button>
           <button type="button" id="btn-whatsapp-reserva" class="btn-whatsapp hidden">
-  Enviar resumen por WhatsApp
-</button>
+            Enviar resumen por WhatsApp
+          </button>
         </div>
       </form>
     </div>
