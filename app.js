@@ -785,3 +785,84 @@ document.getElementById('btn-whatsapp-reserva').addEventListener('click', () => 
 });
 
 init();
+// =========================================================
+// EXPORTAR RESERVAS DEL MES A CSV (COMPATIBLE CON EXCEL)
+// =========================================================
+function exportarCSV() {
+  // Ajusta "reservas" y "cabanas" si tus arrays globales se llaman distinto
+  const lista = typeof obtenerReservasFiltradas === "function"
+    ? obtenerReservasFiltradas()
+    : (window.reservas || []);
+
+  if (!lista.length) {
+    alert("No hay reservas para exportar con los filtros actuales.");
+    return;
+  }
+
+  const encabezados = [
+    "Cabaña",
+    "Huésped",
+    "Teléfono",
+    "Entrada",
+    "Salida",
+    "Noches",
+    "Estado",
+    "Valor Total",
+    "Abono",
+    "Saldo Pendiente",
+    "Notas"
+  ];
+
+  const escapar = (valor) => {
+    const texto = String(valor ?? "").replace(/\r?\n|\r/g, " ");
+    return `"${texto.replace(/"/g, '""')}"`;
+  };
+
+  const calcularNoches = (inicio, fin) => {
+    const d1 = new Date(inicio + "T00:00:00");
+    const d2 = new Date(fin + "T00:00:00");
+    const diff = Math.round((d2 - d1) / (1000 * 60 * 60 * 24));
+    return diff > 0 ? diff : 0;
+  };
+
+  const filas = lista.map((r) => {
+    const total = Number(r.valor_total || 0);
+    const abono = Number(r.abono || 0);
+    const saldo = total - abono;
+    const nombreCabana = r.cabana_nombre
+      || (window.cabanas?.find((c) => c.id === r.cabana_id)?.nombre)
+      || r.cabana_id
+      || "";
+
+    return [
+      nombreCabana,
+      r.huesped || "",
+      r.telefono || "",
+      r.fecha_inicio || "",
+      r.fecha_fin || "",
+      calcularNoches(r.fecha_inicio, r.fecha_fin),
+      r.estado || "",
+      total,
+      abono,
+      saldo,
+      r.notas || ""
+    ].map(escapar).join(";");
+  });
+
+  // \uFEFF asegura que Excel abra acentos y ñ correctamente
+  const csvContenido = "\uFEFF" + [encabezados.join(";"), ...filas].join("\r\n");
+  const blob = new Blob([csvContenido], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+
+  const hoy = new Date().toISOString().slice(0, 10);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `CabañaSync_reservas_${hoy}.csv`;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+}
+
+// Conectar el botón
+document.getElementById("btn-exportar-csv")?.addEventListener("click", exportarCSV);
